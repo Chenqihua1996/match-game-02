@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>括号里最大能填几 - 数学练习题（含6-9乘法口诀）</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+        }
+        body {
+            background-color: #f5f8ff;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 24px;
+        }
+        .question-box {
+            background-color: #e8f4f8;
+            padding: 30px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+        .question {
+            font-size: 32px;
+            color: #2d3748;
+            letter-spacing: 2px;
+        }
+        .number-buttons {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .num-btn {
+            padding: 18px 0;
+            font-size: 20px;
+            background-color: #4299e1;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .num-btn:hover {
+            background-color: #3182ce;
+            transform: scale(1.05);
+        }
+        .num-btn:active {
+            transform: scale(0.98);
+        }
+        .change-question-btn {
+            width: 100%;
+            padding: 15px 0;
+            font-size: 18px;
+            background-color: #9f7aea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 25px;
+        }
+        .change-question-btn:hover {
+            background-color: #805ad5;
+            transform: scale(1.02);
+        }
+        .change-question-btn:active {
+            transform: scale(0.98);
+        }
+        .feedback {
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+            min-height: 30px;
+        }
+        .correct {
+            color: #48bb78;
+        }
+        .wrong {
+            color: #e53e3e;
+        }
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+            .question {
+                font-size: 26px;
+            }
+            .number-buttons {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .num-btn {
+                padding: 15px 0;
+                font-size: 18px;
+            }
+            .change-question-btn {
+                padding: 12px 0;
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>括号里最大能填几？（含6-9乘法口诀）</h1>
+        <div class="question-box">
+            <div id="question" class="question"></div>
+        </div>
+        <div class="number-buttons" id="numberButtons">
+        </div>
+        <button id="changeQuestionBtn" class="change-question-btn">换一题</button>
+        <div id="feedback" class="feedback"></div>
+    </div>
+    <script>
+        let currentQuestion = {};
+        // 6-9乘法口诀表（补充参考）
+        const multiplicationTable69 = [
+            {a:6,b:6,result:36}, {a:6,b:7,result:42}, {a:6,b:8,result:48}, {a:6,b:9,result:54},
+            {a:7,b:7,result:49}, {a:7,b:8,result:56}, {a:7,b:9,result:63},
+            {a:8,b:8,result:64}, {a:8,b:9,result:72},
+            {a:9,b:9,result:81}
+        ];
+        function initNumberButtons() {
+            const buttonContainer = document.getElementById('numberButtons');
+            buttonContainer.innerHTML = '';
+            for (let i = 0; i <= 9; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'num-btn';
+                btn.textContent = i;
+                btn.addEventListener('click', () => checkAnswer(i));
+                buttonContainer.appendChild(btn);
+            }
+        }
+        function generateQuestion() {
+            const questionTypes = [
+                '(x) × z < y',
+                'z × (x) < y',
+                'y > (x) × z',
+                'y > z × (x)'
+            ];
+            const typeIndex = Math.floor(Math.random() * 4);
+            const type = questionTypes[typeIndex];
+            // 生成z（1-9，包含6-9）
+            const z = Math.floor(Math.random() * 9) + 1;
+            // 生成x（0-9，取消原有限制，支持6-9）
+            const x = Math.floor(Math.random() * 10);
+            // 计算y的取值范围
+            const minY = x * z + 1;
+            const maxY = (x + 1) * z - 1;
+            let y;
+            if (maxY >= minY) {
+                y = Math.floor(Math.random() * (maxY - minY + 1)) + minY;
+            } else {
+                // 边界情况处理：确保y有合理值
+                x = Math.floor(Math.random() * 9);
+                const newMinY = x * z + 1;
+                const newMaxY = (x + 1) * z - 1;
+                y = newMinY <= newMaxY ? Math.floor(Math.random() * (newMaxY - newMinY + 1)) + newMinY : x * z + 1;
+            }
+            let questionStr = '';
+            switch (type) {
+                case '(x) × z < y':
+                    questionStr = `( ) × ${z} < ${y}`;
+                    break;
+                case 'z × (x) < y':
+                    questionStr = `${z} × ( ) < ${y}`;
+                    break;
+                case 'y > (x) × z':
+                    questionStr = `${y} > ( ) × ${z}`;
+                    break;
+                case 'y > z × (x)':
+                    questionStr = `${y} > ${z} × ( )`;
+                    break;
+            }
+            currentQuestion = {
+                correctAnswer: x,
+                z: z,
+                y: y,
+                type: type
+            };
+            document.getElementById('question').textContent = questionStr;
+            const feedbackEl = document.getElementById('feedback');
+            feedbackEl.textContent = '';
+            feedbackEl.className = 'feedback';
+        }
+        function checkAnswer(selectedNum) {
+            const { correctAnswer } = currentQuestion;
+            const feedbackEl = document.getElementById('feedback');
+            if (selectedNum === correctAnswer) {
+                feedbackEl.textContent = '答对啦！真棒～';
+                feedbackEl.className = 'feedback correct';
+                setTimeout(generateQuestion, 1500);
+            } else {
+                feedbackEl.textContent = `再试试～正确答案是 ${correctAnswer}`;
+                feedbackEl.className = 'feedback wrong';
+            }
+        }
+        window.onload = function() {
+            initNumberButtons();
+            generateQuestion();
+            document.getElementById('changeQuestionBtn').addEventListener('click', generateQuestion);
+        };
+    </script>
+</body>
+</html>
